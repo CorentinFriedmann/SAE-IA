@@ -1,0 +1,10 @@
+# Surcharge GPU NVIDIA (nécessite nvidia-container-toolkit sur l'hôte)
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
