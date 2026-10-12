@@ -11,10 +11,10 @@ benchmark/    bench.py (mesures), plot.py (graphiques), results/
 ```
 
 ## Environnement cible
-VM Proxmox – Debian 64 bits – 64 Go RAM – 300 Go disque – **CPU uniquement**.
+VM Proxmox – Debian 13 64 bits – 16 vCPU (EPYC-Milan-v3, AVX2) – 64 Go RAM – 300 Go disque – **CPU uniquement**.
 
-> Proxmox : régler le type de CPU de la VM sur **`host`** (Matériel → Processeurs) pour exposer
-> les instructions AVX2/AVX-512 à Ollama. Avec le type par défaut (`kvm64`/`x86-64-v2`), l'inférence est bien plus lente.
+> Proxmox : le type de CPU de la VM doit exposer AVX2 à Ollama (`x86-64-v3`, `EPYC-*` ou `host`).
+> Avec `kvm64`/`x86-64-v2`, l'inférence est bien plus lente.
 > Vérification dans la VM : `grep -o -m1 'avx2' /proc/cpuinfo`
 
 ## Phase 1 – Déploiement pas à pas
