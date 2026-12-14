@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assistant IUT de Colmar</title>
+<link rel="stylesheet" href="/static/style.css?v=1.0.4">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="logo" aria-hidden="true">IUT</span>
+    <div>
+      <h1>Assistant de l'IUT de Colmar</h1>
+      <p class="subtitle">SIRT, scolarité, vie étudiante, BUT R&amp;T. Réponses tirées uniquement de la documentation officielle.</p>
+    </div>
+  </div>
+  <div id="status" class="status" title="État du service">
+    <span class="dot"></span><span id="status-text">Connexion…</span>
+  </div>
+</header>
+
+<main>
+  <section id="chat" class="chat" aria-live="polite">
+    <div id="welcome" class="welcome">
+      <p>Posez une question sur les services de l'IUT. Chaque réponse cite ses sources ; si l'information n'est pas dans la documentation, l'assistant le dit.</p>
+      <div class="suggestions">
+        <button type="button">Comment me connecter au Wi-Fi eduroam ?</button>
+        <button type="button">Dans quel délai dois-je justifier une absence ?</button>
+        <button type="button">Combien coûte une impression couleur ?</button>
+        <button type="button">Comment ouvrir un ticket d'assistance au SIRT ?</button>
+        <button type="button">Quels sont les parcours du BUT R&amp;T à Colmar ?</button>
+        <button type="button">Comment faire signer ma convention de stage ?</button>
+      </div>
+    </div>
+  </section>
+
+  <form id="form" class="composer">
+    <textarea id="question" rows="1" maxlength="2000" placeholder="Votre question…" required></textarea>
+    <button id="send" type="submit">Envoyer</button>
+  </form>
+  <p class="footnote">Modèles exécutés localement sur l'infrastructure de l'IUT (Ollama). Aucune donnée n'est envoyée à un service externe.</p>
+</main>
+
+<template id="tpl-msg">
+  <article class="msg">
+    <div class="bubble"></div>
+    <div class="meta"></div>
+    <div class="sources"></div>
+  </article>
+</template>
+
+<script src="/static/app.js?v=1.0.4"></script>
+</body>
+</html>
