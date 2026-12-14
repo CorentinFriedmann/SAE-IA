@@ -34,7 +34,7 @@ Mettre en place une VM Debian sur l'hyperviseur Proxmox de l'IUT pour héberger 
 
 ### 4.1 Création de la VM et installation de Debian
 1. Proxmox → *Créer VM* : nom, ISO Debian, disque, CPU, RAM (voir tableau ci-dessus).
-2. Installation de Debian : installation minimale + **serveur SSH**, sans environnement graphique.
+2. Installation de Debian 13 avec le bureau GNOME (navigateur Firefox utile pour la démo derrière le NAT) + **serveur SSH**.
 3. Création d'un utilisateur `<user>`, ajouté au groupe `sudo`.
 
 ### 4.2 Accès SSH par clé

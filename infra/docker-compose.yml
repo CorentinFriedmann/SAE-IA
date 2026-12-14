@@ -1,7 +1,18 @@
-# Socle LLM souverain : Ollama (moteur d'inférence) + Open WebUI (interface)
-# Mode CPU par défaut. Pour un hôte NVIDIA :
-#   docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d
+# Chatbot RAG souverain de l'IUT de Colmar
+#   ollama      : moteur d'inférence (LLM + embeddings), CPU par défaut
+#   chromadb    : base vectorielle
+#   rag-api     : pipeline RAG (FastAPI) + interface web + API compatible OpenAI + /metrics
+#   open-webui  : interface de chat, branchée sur rag-api (modèle « rag-iut-colmar ») et sur Ollama
+#   prometheus  : (optionnel, profil « monitoring ») collecte des métriques de rag-api
+#
+# Démarrage :              docker compose up -d --build
+# Avec la supervision :    docker compose --profile monitoring up -d --build
+# Sur un hôte NVIDIA :     docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build
 name: sae-ia
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" }
 
 services:
   ollama:
@@ -14,9 +25,13 @@ services:
       - ollama_data:/root/.ollama
     environment:
       - OLLAMA_HOST=0.0.0.0:11434
-      - OLLAMA_KEEP_ALIVE=${OLLAMA_KEEP_ALIVE:-10m}
+      - OLLAMA_KEEP_ALIVE=${OLLAMA_KEEP_ALIVE:-30m}
       - OLLAMA_NUM_PARALLEL=${OLLAMA_NUM_PARALLEL:-1}
-      - OLLAMA_MAX_LOADED_MODELS=${OLLAMA_MAX_LOADED_MODELS:-1}
+      # 2 modèles en mémoire : le LLM et le modèle d'embedding (sinon déchargement à chaque question)
+      - OLLAMA_MAX_LOADED_MODELS=${OLLAMA_MAX_LOADED_MODELS:-2}
+      # Même contexte par défaut que rag-api : Open WebUI (modèle brut) et le juge d'évaluation n'imposent pas
+      # num_ctx ; sans cela, Ollama rechargerait le modèle à chaque alternance avec le RAG.
+      - OLLAMA_CONTEXT_LENGTH=${LLM_NUM_CTX:-8192}
     deploy:
       resources:
         limits:
@@ -27,9 +42,51 @@ services:
       timeout: 10s
       retries: 5
       start_period: 20s
-    logging:
-      driver: json-file
-      options: { max-size: "10m", max-file: "3" }
+    logging: *logging
+
+  chromadb:
+    image: chromadb/chroma:${CHROMA_VERSION:-1.5.9}
+    container_name: chromadb
+    restart: unless-stopped
+    volumes:
+      - chroma_data:/data
+    expose:
+      - "8000"
+    logging: *logging
+
+  rag-api:
+    build: ../rag
+    image: sae-ia/rag-api:latest
+    container_name: rag-api
+    restart: unless-stopped
+    depends_on:
+      ollama:
+        condition: service_healthy
+      chromadb:
+        condition: service_started
+    ports:
+      - "${RAG_BIND:-0.0.0.0}:${RAG_PORT:-8000}:8000"
+    volumes:
+      - ../data/corpus:/data/corpus:ro
+    environment:
+      - OLLAMA_URL=http://ollama:11434
+      - CHROMA_HOST=chromadb
+      - CHROMA_PORT=8000
+      - CORPUS_DIR=/data/corpus
+      - LLM_MODEL=${LLM_MODEL:-qwen2.5:7b}
+      - EMBED_MODEL=${EMBED_MODEL:-bge-m3}
+      - LLM_NUM_CTX=${LLM_NUM_CTX:-8192}
+      - LLM_TEMPERATURE=${LLM_TEMPERATURE:-0.1}
+      - LLM_KEEP_ALIVE=${OLLAMA_KEEP_ALIVE:-30m}
+      - TOP_K=${TOP_K:-5}
+      - HYBRID_SEARCH=${HYBRID_SEARCH:-true}
+      - MIN_SCORE=${MIN_SCORE:-0}
+      - AUTO_PULL=${AUTO_PULL:-true}
+      - AUTO_INGEST=${AUTO_INGEST:-true}
+      - RAG_MODEL_NAME=${RAG_MODEL_NAME:-rag-iut-colmar}
+      - RAG_API_KEY=${RAG_API_KEY:-}
+      - ADMIN_TOKEN=${ADMIN_TOKEN:-}
+    logging: *logging
 
   open-webui:
     image: ghcr.io/open-webui/open-webui:${WEBUI_VERSION:-main}
@@ -38,26 +95,57 @@ services:
     depends_on:
       ollama:
         condition: service_healthy
+      rag-api:
+        condition: service_started
     ports:
       - "${WEBUI_PORT:-3000}:8080"
     volumes:
       - webui_data:/app/backend/data
     environment:
       - OLLAMA_BASE_URL=http://ollama:11434
+      # Le RAG est vu par Open WebUI comme un fournisseur compatible OpenAI (modèle « rag-iut-colmar »)
+      - ENABLE_OPENAI_API=true
+      - OPENAI_API_BASE_URL=http://rag-api:8000/v1
+      - OPENAI_API_KEY=${RAG_API_KEY:-rag-local}
+      # Les variables ci-dessus priment sur la configuration enregistrée lors d'un précédent démarrage
+      # (conséquence : un réglage modifié dans Administration > Réglages est perdu au redémarrage, régler via .env)
+      - ENABLE_PERSISTENT_CONFIG=false
+      # Modèles visibles par tous les comptes (sinon un modèle déclaré par variable n'est visible que des admins)
+      - BYPASS_MODEL_ACCESS_CONTROL=true
       - WEBUI_SECRET_KEY=${WEBUI_SECRET_KEY:?Definir WEBUI_SECRET_KEY dans .env}
       - ENABLE_SIGNUP=${ENABLE_SIGNUP:-true}
-      - ENABLE_OPENAI_API=false
       - ANONYMIZED_TELEMETRY=false
+      # Tâches annexes désactivées : sur CPU, chacune coûte un appel LLM supplémentaire
+      - ENABLE_TITLE_GENERATION=false
+      - ENABLE_TAGS_GENERATION=false
+      - ENABLE_FOLLOW_UP_GENERATION=false
+      - ENABLE_AUTOCOMPLETE_GENERATION=false
+      - ENABLE_SEARCH_QUERY_GENERATION=false
+      - ENABLE_RETRIEVAL_QUERY_GENERATION=false
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8080/health"]
       interval: 30s
       timeout: 10s
       retries: 5
       start_period: 60s
-    logging:
-      driver: json-file
-      options: { max-size: "10m", max-file: "3" }
+    logging: *logging
+
+  prometheus:
+    image: prom/prometheus:${PROMETHEUS_VERSION:-v3.5.0}
+    container_name: prometheus
+    profiles: ["monitoring"]
+    restart: unless-stopped
+    depends_on:
+      - rag-api
+    ports:
+      - "${PROMETHEUS_BIND:-127.0.0.1}:9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    logging: *logging
 
 volumes:
   ollama_data:
+  chroma_data:
   webui_data:
+  prometheus_data:
