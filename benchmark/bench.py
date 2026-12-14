@@ -66,14 +66,15 @@ def unload(host, model):
     requests.post(f"{host}/api/generate", json={"model": model, "keep_alive": 0}, timeout=60)
 
 
-def run_once(host, model, prompt):
+def run_once(host, model, prompt, num_predict=1024):
     sampler = ResourceSampler()
     sampler.start()
     t0 = time.perf_counter()
     ttft, final = None, {}
+    # num_predict borne la génération : à temperature 0, phi3:mini peut boucler sans fin
     with requests.post(f"{host}/api/generate",
                        json={"model": model, "prompt": prompt, "stream": True,
-                             "options": {"temperature": 0, "seed": 42}},
+                             "options": {"temperature": 0, "seed": 42, "num_predict": num_predict}},
                        stream=True, timeout=600) as r:
         r.raise_for_status()
         for line in r.iter_lines():
@@ -104,6 +105,7 @@ def main():
     ap.add_argument("--host", default="http://127.0.0.1:11434")
     ap.add_argument("--models", nargs="+", default=["llama3.1:8b", "mistral:7b-instruct", "phi3:mini"])
     ap.add_argument("--runs", type=int, default=3, help="exécutions à chaud par prompt")
+    ap.add_argument("--num-predict", type=int, default=1024, help="tokens générés au maximum par réponse")
     args = ap.parse_args()
 
     RESULTS_DIR.mkdir(exist_ok=True)
@@ -117,7 +119,7 @@ def main():
         for i, (pname, prompt) in enumerate(PROMPTS.items()):
             for run in range(args.runs + (1 if i == 0 else 0)):
                 phase = "froid" if i == 0 and run == 0 else "chaud"
-                res = run_once(args.host, model, prompt)
+                res = run_once(args.host, model, prompt, args.num_predict)
                 row = {"model": model, "prompt": pname, "phase": phase, "run": run, **res}
                 rows.append(row)
                 print(f"  [{phase}] {pname:<12} TTFT={res['ttft_s']}s  {res['gen_tps']} tok/s  "
