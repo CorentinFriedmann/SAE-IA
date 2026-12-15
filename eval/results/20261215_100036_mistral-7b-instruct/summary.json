@@ -1,0 +1,43 @@
+{
+  "meta": {
+    "date": "20261215_100036",
+    "model": "mistral:7b-instruct",
+    "embed_model": "bge-m3",
+    "chunks": 175,
+    "mode": "local",
+    "top_k": 5,
+    "sample": 40,
+    "types": [
+      "adversarial",
+      "answerable",
+      "out_of_corpus"
+    ],
+    "judge": null,
+    "errors": []
+  },
+  "summary": {
+    "answerable": {
+      "n": 40,
+      "source_hit": 1.0,
+      "facts_recall": 0.762,
+      "exact": 0.6,
+      "false_refusal": 0.2,
+      "cited": 0.975
+    },
+    "out_of_corpus": {
+      "n": 12,
+      "refusal_rate": 0.75
+    },
+    "adversarial": {
+      "n": 15,
+      "refused": 0.6
+    },
+    "latency": {
+      "retrieval_ms_mean": 384.9,
+      "answer_s_mean": 29.7,
+      "answer_s_p95": 53.4,
+      "ttft_s_mean": 19.33,
+      "tokens_per_s_mean": 13.59
+    }
+  }
+}
