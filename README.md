@@ -8,6 +8,28 @@ aucune donnée ne part vers un service externe, aucun coût à la requête.
 B.U.T. R&T 3e année, parcours Cloud — FRIEDMANN Corentin, GARNIER Jonathan — encadrants : DROUHIN Frédéric, Guillaume REHM.
 Cahier des charges : [NOTES_PROJET.md](NOTES_PROJET.md).
 
+## Résultats
+
+Mesures sur la VM de production (16 vCPU EPYC-Milan-v3, sans GPU), 14 et 15 décembre 2026. Détail et analyse :
+[docs/02_experimentations_ollama.md](docs/02_experimentations_ollama.md).
+
+| Indicateur | Résultat |
+|---|---|
+| Bon document retrouvé | **100 %** en bout de chaîne (40 questions) ; 99 % des 264 questions dans les 5 premiers extraits (bge-m3 hybride, MRR 0,908) |
+| Faits attendus présents / réponses complètes | 82 % / 78 % |
+| Refus à tort | **2 %** (contre 20 % avec llama3.1:8b ou mistral:7b-instruct) |
+| Hors corpus : bon comportement (relecture) | 10 / 12 |
+| Crash-tests réussis (relecture) | 7 / 15 — point faible : une affirmation fausse de la question n'est pas toujours corrigée |
+| Juge LLM (qwen2.5:7b, 2e évaluation) | 85 % des réponses jugées correctes (10 % partielles) ; plus indulgent que la relecture sur les crash-tests (80 % contre 47 %) |
+| Temps de réponse | 21,8 s en moyenne (p95 33,5 s), 1er mot 14,5 s, recherche 0,39 s en moyenne (0,55 s au plus) |
+| Débit de génération (qwen2.5:7b seul) | 13,2 tokens/s |
+
+Rapports : [évaluation](eval/results/20261214_124711_qwen2.5-7b/report.md) · [évaluation avec juge](eval/results/20261215_103832_qwen2.5-7b/report.md) ·
+[relecture des crash-tests](eval/results/20261214_124711_qwen2.5-7b/relecture.md) ·
+[comparaison des LLM](eval/results/comparaison_llm.md) · [embeddings](eval/results/retrieval_20261214_142510.md) ·
+[benchmark des LLM](benchmark/results/bench_20261214_145239.md) · [seuil MIN_SCORE](eval/results/seuil_min_score.md) ·
+[captures d'écran](docs/captures/).
+
 ## Sommaire
 
 1. [Architecture](#1-architecture)

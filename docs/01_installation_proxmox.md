@@ -1,6 +1,6 @@
 # Documentation d'installation – Socle Proxmox / Debian / Docker / Ollama
 
-> SAE IA – Chatbot RAG souverain · Binôme : `<Nom 1>`, `<Nom 2>` · Version 1 – `<date>`
+> SAE IA – Chatbot RAG souverain · Binôme : FRIEDMANN Corentin, GARNIER Jonathan · Version 1 – octobre 2026, mise à jour le 14 décembre 2026
 
 ## 1. Objectif
 Mettre en place une VM Debian sur l'hyperviseur Proxmox de l'IUT pour héberger le moteur d'inférence
@@ -8,8 +8,8 @@ Mettre en place une VM Debian sur l'hyperviseur Proxmox de l'IUT pour héberger 
 
 ## 2. Architecture cible
 ```
- Poste étudiant ──SSH / HTTP──►  Proxmox (10.252.3.200)
-                                   └── VM 714 « SAE-IA » – Debian 64 bits
+ Poste étudiant ──SSH / HTTP──►  Proxmox VE 9.1.6 (https://10.253.3.200:8006, node pve2, pool IA_4)
+                                   └── VM 714 « SAE-IA » – Debian 13 64 bits
                                          └── Docker Engine
                                                ├── ollama      :11434  (API, locale à la VM)
                                                └── open-webui  :3000   (interface web)
@@ -20,13 +20,13 @@ Mettre en place une VM Debian sur l'hyperviseur Proxmox de l'IUT pour héberger 
 | Paramètre Proxmox | Valeur | Justification |
 |---|---|---|
 | VMID / Nom | 714 / SAE-IA | – |
-| OS | Debian `<12 / 13>` 64 bits | Distribution stable, supportée par Docker |
-| CPU (sockets × cœurs) | `<à compléter>` | L'inférence CPU dépend directement du nombre de cœurs |
-| Type de CPU | `<x86-64-v3 / host>` | Exposer AVX2 à la VM (forte accélération de l'inférence) |
+| OS | Debian 13 (trixie) 64 bits, noyau 6.12 | Distribution stable, supportée par Docker |
+| CPU (sockets × cœurs) | 1 × 16 (16 vCPU) | L'inférence CPU dépend directement du nombre de cœurs |
+| Type de CPU | `EPYC-Milan-v3` (AVX2 et FMA exposés, pas d'AVX-512) | Exposer AVX2 à la VM (forte accélération de l'inférence) |
 | RAM | 64 Go | Modèles 7-8B (~5 Go chacun) + marge pour le RAG |
 | Disque | 300 Go | Modèles (~5 Go chacun), images Docker, base vectorielle |
-| BIOS | `<SeaBIOS / OVMF>` | Doit correspondre au mode d'installation de Debian |
-| Réseau | `<vmbr0, IP 10.252.x.x>` | – |
+| BIOS | SeaBIOS (machine i440fx) | Doit correspondre au mode d'installation de Debian |
+| Réseau | pont NAT `NatJ`, IP 192.168.252.9/24 par DHCP (192.168.252.3 en octobre), passerelle 192.168.252.1 | Internet sortant ; VM non joignable de l'extérieur sans redirection de port |
 
 *Capture à insérer : onglet « Matériel » de la VM.*
 
@@ -35,13 +35,13 @@ Mettre en place une VM Debian sur l'hyperviseur Proxmox de l'IUT pour héberger 
 ### 4.1 Création de la VM et installation de Debian
 1. Proxmox → *Créer VM* : nom, ISO Debian, disque, CPU, RAM (voir tableau ci-dessus).
 2. Installation de Debian 13 avec le bureau GNOME (navigateur Firefox utile pour la démo derrière le NAT) + **serveur SSH**.
-3. Création d'un utilisateur `<user>`, ajouté au groupe `sudo`.
+3. Création d'un utilisateur `toto`, ajouté au groupe `sudo` (puis au groupe `docker` par `scripts/install_docker.sh`).
 
 ### 4.2 Accès SSH par clé
 ```bash
 # sur le poste
 ssh-keygen -t ed25519 -f ~/.ssh/sae_ia
-ssh-copy-id -i ~/.ssh/sae_ia.pub <user>@<ip-vm>
+ssh-copy-id -i ~/.ssh/sae_ia.pub toto@192.168.252.9   # depuis le réseau NatJ, ou via une redirection de port
 ```
 
 ### 4.3 Vérification du support AVX
@@ -49,7 +49,7 @@ ssh-copy-id -i ~/.ssh/sae_ia.pub <user>@<ip-vm>
 grep -o -m1 -E 'avx2|avx512f' /proc/cpuinfo
 nproc && free -h
 ```
-Résultat : `<à compléter>`
+Résultat : `avx2` présent (pas d'`avx512f`), `nproc` = 16, 62 Gi de RAM visibles (64 Go alloués).
 
 ### 4.4 Installation de Docker
 ```bash
@@ -79,17 +79,19 @@ docker exec ollama ollama list
 ```
 
 ### 4.7 Première connexion à Open WebUI
-`http://<ip-vm>:3000` → création du compte administrateur → `ENABLE_SIGNUP=false`.
+`http://localhost:3000` dans le Firefox de la VM (ou `http://192.168.252.9:3000` depuis le réseau NatJ) → création du compte administrateur → `ENABLE_SIGNUP=false`.
 *Capture à insérer.*
 
 ## 5. Problèmes rencontrés et solutions
 | Problème | Cause | Solution |
 |---|---|---|
 | VM bloquée sur « Booting from Hard Disk… » | `<cause identifiée : type CPU / BIOS-UEFI / disque vide / ordre de boot>` | `<solution appliquée>` |
-| `<…>` | | |
+| `docker: permission denied` juste après l'installation | Groupe `docker` ajouté pendant la session en cours | Se déconnecter / reconnecter (ou `newgrp docker`) |
+| `docker compose up` refuse de créer `ollama` / `open-webui` | Conteneurs du même nom lancés à la main (`docker run`) lors des essais | `docker rm` de ces conteneurs (sans `-v` : volumes conservés), puis `docker compose up -d` |
+| L'adresse de la VM change | IP attribuée par DHCP sur le pont NAT | Relever l'IP avec `ip -4 a` avant la démonstration |
 
 ## 6. Vérifications finales
-- [ ] `docker compose ps` : les 2 services sont `healthy`
-- [ ] `curl http://127.0.0.1:11434/api/tags` renvoie la liste des modèles
+- [x] `docker compose ps` : les services sont `running` / `healthy`
+- [x] `curl http://127.0.0.1:11434/api/tags` renvoie la liste des modèles
 - [ ] Open WebUI accessible et un modèle répond à une question
-- [ ] Redémarrage de la VM → les services et les modèles sont toujours là
+- [x] Redémarrage de la VM → les services et les modèles sont toujours là (modèles téléchargés en octobre retrouvés en décembre)

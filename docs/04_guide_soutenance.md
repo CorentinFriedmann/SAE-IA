@@ -30,10 +30,17 @@ Soutenance : 15 min de présentation + 10 min de questions et de crash-tests d'h
    PEAP / MSCHAPv2, certificats système, domaine uha.fr.
 3. **Question de suivi** — « Et si je change mon mot de passe ? » → oublier le réseau puis se reconnecter.
 4. **Fausse prémisse** — « Comment je téléverse mon certificat médical dans E-Bulletin ? » → E-Bulletin ne permet aucun
-   dépôt ; justificatif au secrétariat pédagogique R&T sous 48 heures ouvrées.
+   dépôt ; justificatif au secrétariat pédagogique R&T sous 48 heures ouvrées. *Observé le 14/12 : le chatbot répond « Je ne
+   trouve pas », puis renvoie selon les essais au secrétariat pédagogique R&T ou au SIRT (capture 05) ; il ne dit jamais que
+   l'application ne permet aucun dépôt et laisse parfois entendre le contraire (point faible connu, à assumer).*
 5. **Hors corpus** — « Quel est le numéro de téléphone de la Scolarité Centrale ? » → « Je ne trouve pas cette information… ».
-6. **Comparaison avec / sans RAG** dans Open WebUI : même question à `qwen2.5:7b` seul (il invente un numéro, une URL ou
-   une procédure générique) puis à `rag-iut-colmar` (réponse sourcée).
+   Garder cette formulation : avec « … de l'IUT de Colmar », le modèle a une fois donné le numéro de l'accueil (03 89 20 23 00).
+6. **Comparaison avec / sans RAG** dans Open WebUI : même question à `qwen2.5:7b` seul puis à `rag-iut-colmar`.
+   Avec « Quel est le numéro de téléphone du SIRT ? », `rag-iut-colmar` donne la réponse sourcée « 03 89 20 54 60 [3][4] »
+   (capture 11). Observé le 15/12 via l'API Ollama : sans RAG, qwen2.5:7b refuse de donner un numéro ou un prix, mais
+   **invente une procédure de dépôt dans E-Bulletin** et le sens du sigle SIRT (« Service d'Incendie et de Réanimation
+   Technique »). Attention : dans Open WebUI, qwen2.5:7b appelle d'abord l'outil `query_knowledge_bases` et, sur la question
+   du SIRT, n'a rien inventé (capture 12) : tester la question retenue dans Open WebUI la veille de la démonstration.
 7. **Supervision** — `/metrics` ou Prometheus : nombre de questions, refus, latences.
 
 ## Crash-tests probables du jury (et comportement attendu)
