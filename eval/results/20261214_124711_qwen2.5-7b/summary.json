@@ -1,0 +1,43 @@
+{
+  "meta": {
+    "date": "20261214_124711",
+    "model": "qwen2.5:7b",
+    "embed_model": "bge-m3",
+    "chunks": 175,
+    "mode": "api",
+    "top_k": 5,
+    "sample": 40,
+    "types": [
+      "adversarial",
+      "answerable",
+      "out_of_corpus"
+    ],
+    "judge": null,
+    "errors": []
+  },
+  "summary": {
+    "answerable": {
+      "n": 40,
+      "source_hit": 1.0,
+      "facts_recall": 0.825,
+      "exact": 0.775,
+      "false_refusal": 0.025,
+      "cited": 0.95
+    },
+    "out_of_corpus": {
+      "n": 12,
+      "refusal_rate": 0.667
+    },
+    "adversarial": {
+      "n": 15,
+      "refused": 0.667
+    },
+    "latency": {
+      "retrieval_ms_mean": 393.9,
+      "answer_s_mean": 21.8,
+      "answer_s_p95": 33.5,
+      "ttft_s_mean": 14.51,
+      "tokens_per_s_mean": 15.21
+    }
+  }
+}
