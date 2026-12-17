@@ -72,8 +72,8 @@ modèle de signaler la divergence et de citer les deux sources. Exemples :
 
 ## Questions probables du jury
 
-**Pourquoi un RAG plutôt qu'un fine-tuning ?** Les documents changent (procédures, dates) : on réindexe en quelques
-secondes sans réentraîner ; chaque réponse cite sa source et reste vérifiable ; un fine-tuning n'empêche pas les hallucinations.
+**Pourquoi un RAG plutôt qu'un fine-tuning ?** Les documents changent (procédures, dates) : on réindexe en une minute environ
+(51 s mesurées) sans réentraîner ; chaque réponse cite sa source et reste vérifiable ; un fine-tuning n'empêche pas les hallucinations.
 
 **Pourquoi bge-m3 ?** Modèle d'embedding multilingue, adapté au français ; comparé à nomic-embed-text, mxbai-embed-large
 et paraphrase-multilingual dans `eval/bench_retrieval.py` (hit@k, MRR, latence, mémoire).
@@ -89,7 +89,7 @@ limité aux 5 meilleurs extraits, seuil de similarité optionnel, et une évalua
 **Pourquoi répéter la ligne de référence dans chaque extrait ?** Elle contient des faits clés (URL, contact, délai
 réglementaire) qui seraient perdus pour les extraits des sections suivantes.
 
-**Performances sur CPU ?** 16 vCPU EPYC avec AVX2 : quelques ms pour la recherche, la génération domine (débit et délai
+**Performances sur CPU ?** 16 vCPU EPYC avec AVX2 : ≈ 0,4 s pour la recherche, la génération domine (débit et délai
 avant le premier mot mesurés dans l'évaluation). Pistes : modèle 3B, `TOP_K=4`, GPU via `docker-compose.gpu.yml`.
 
 **Sécurité ?** Ollama et Prometheus non exposés (127.0.0.1), ChromaDB sans port publié, conteneur non root, clé d'API
