@@ -64,6 +64,26 @@ Mesures du 14 décembre 2026 (`benchmark/results/bench_20261214_145239.*`, 40 ex
   à 8192 tokens, nécessaire au RAG (≈ 1 840 tokens de prompt par question, consignes et extraits compris), agrandit le cache KV.
 - Tous les modèles restent au-dessus du seuil de confort en conversation (~5 tok/s).
 
+**Mesure de contrôle du 17 décembre** (`benchmark/results/bench_20261217_102738.*`) : qwen2.5:7b seul, mêmes 3 prompts,
+10 exécutions, modèle déchargé juste avant pour repartir à froid.
+
+| qwen2.5:7b | 14/12 | 17/12 |
+|---|---|---|
+| Débit à chaud, moyenne (tok/s) | 13,2 | **10,3** |
+| Débit à chaud, min – max (tok/s) | 12,6 – 14,1 | **8,5 – 14,7** |
+| Lecture du prompt (tok/s) | 389 | 356 |
+| TTFT froid (s) | 6,5 | 7,3 |
+| CPU moyen à chaud (%) | 98,7 | 94,9 |
+
+- Le débit moyen baisse de 22 % et varie fortement d'une exécution à l'autre ; le processus n'obtient plus tout le CPU
+  (95 % au lieu de 99 %). Ni la VM ni la configuration n'ont changé : la cause la plus probable est extérieure (charge de
+  l'hôte Proxmox partagé, bureau GNOME de la VM, sans GPU, qui consommait lui-même du CPU), sans qu'on puisse le prouver
+  depuis la VM.
+- Dans le RAG (≈ 1 900 tokens de prompt), trois questions posées le même jour ont tourné à 6,4–7,5 tok/s, contre 15,2 tok/s
+  en moyenne pendant l'évaluation du 14/12 : de 22 s pour une réponse courte à 48 s pour une procédure de 198 tokens.
+- Les mesures du 14/12 restent la référence ; la latence d'une démonstration dépend de la charge de l'hôte du jour, d'où
+  une question d'essai juste avant de commencer.
+
 ## 5. Observations qualitatives
 Mêmes questions posées à chaque modèle seul, sans RAG (API Ollama, temperature 0 ;
 réponses complètes dans [`benchmark/results/qualitatif_20261215_103421.md`](../benchmark/results/qualitatif_20261215_103421.md)) :
